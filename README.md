@@ -7,7 +7,7 @@ The shared part of the Marshellis games' room servers (small Node apps on Fly.io
 |---|---|
 | `kit/` | The files every server has as its own `kit/` folder. **Change them only here.** |
 | `kit/pass.js` | The game pass: who is this player, for which room, until when; renew; `timeup` + close 4003. **The master copy** |
-| `kit/server.js` | For plain `ws` servers: broken addresses, socket errors and odd messages never stop the server; heartbeat; flood limit (close 4008); `/health` |
+| `kit/server.js` | For plain `ws` servers: broken addresses, socket errors and odd messages never stop the server; heartbeat; flood limit (close 4008); at most 400 people; `/health` |
 | `kit/colyseus.js` | The same for a Colyseus room |
 | `kit/try.js` | Pretend players for tests: good and bad passes, `abuse()`, and `live()` for the check after a deploy |
 | `bin/deploy.mjs` | Deploy one server, or `--all` that are behind |
