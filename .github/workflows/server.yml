@@ -1,0 +1,39 @@
+# Called by every room server's own workflow (see README.md). Pull request: is kit/ the current kit, and do the tests pass?
+# Push to main or by hand: deploy with bin/deploy.mjs, which tests, waits for players, checks the live server and goes back if it fails.
+name: Room server
+on:
+  workflow_call:
+    secrets:
+      FLY_API_TOKEN: { required: false }
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { path: server }
+      - uses: actions/checkout@v5
+        with: { repository: marshellis/room-kit, ref: main, path: room-kit }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node room-kit/bin/sync.mjs --check "server/$(node -p "require('./room-kit/servers.json').find((s) => s.repo === '${{ github.event.repository.name }}').dir")"
+      - run: npm ci && npm test
+        working-directory: server
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency: { group: deploy, cancel-in-progress: false }
+    permissions: { contents: write }   # to commit a newer kit to the server's repo
+    steps:
+      - uses: actions/checkout@v5
+        with: { path: server }
+      - uses: actions/checkout@v5
+        with: { repository: marshellis/room-kit, ref: main, path: room-kit }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1   # 1.6
+      - run: node room-kit/bin/deploy.mjs server
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

@@ -1,0 +1,9 @@
+{
+  "name": "room-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The shared part of the Marshellis room servers, and the one way to deploy them",
+  "scripts": { "test": "node --test test/*.test.js", "status": "node bin/status.mjs" },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "ws": "^8.18.0" }
+}

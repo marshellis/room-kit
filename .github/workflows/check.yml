@@ -1,0 +1,23 @@
+# The kit's own tests, and once a week: is every LIVE server on the current kit? Red = run `node bin/deploy.mjs --all`.
+name: Check
+on:
+  pull_request:
+  push: { branches: [main] }
+  schedule: [{ cron: "23 11 * * 1" }]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test
+  live:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node bin/status.mjs
