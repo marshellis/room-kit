@@ -19,11 +19,15 @@ const waitMin = w >= 0 ? Number(args.splice(w, 2)[1]) : 30;
 const want = kitVersion(KIT_DIR);
 
 const machines = (app) => JSON.parse(sh(FLY, ['machines', 'list', '-a', app, '--json']));
-// A sleeping machine has no players, and is not woken up to ask.
+// A sleeping machine has no players, and is not woken up to ask. A server from before the kit cannot tell (null): it is
+// asked once and then left alone, because every question keeps it awake and it only falls asleep when nobody is there.
+const mute = new Set();
 async function playing(app) {
   if (!machines(app).some((m) => m.state === 'started')) return 0;
-  const h = await health(app);
-  return h.players ?? h.online ?? null;   // null: a server from before the kit, which cannot tell
+  if (mute.has(app)) return null;
+  const h = await health(app), n = h.players ?? h.online ?? null;
+  if (n === null) mute.add(app);
+  return n;
 }
 
 async function deploy(repoDir) {
