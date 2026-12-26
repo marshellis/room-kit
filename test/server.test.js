@@ -33,6 +33,12 @@ test('time runs out: timeup, then 4003; a renewed pass goes on', async () => {
 
 test('nothing a browser sends stops the server', async () => abuse(await up(), { tooBig: 5000 }));
 
+test('a full server refuses the next player, and lets them in when somebody has left', async () => {
+  const s = await up({ MAX: '2' });
+  const a = await player(s.url), b = await player(s.url);
+  await assert.rejects(player(s.url)); a.ws.close(); await a.closed(); await player(s.url); b.ws.close();
+});
+
 test('a mistake in a handler costs that message only', async () => {
   const s = await up();
   const p = await player(s.url);
