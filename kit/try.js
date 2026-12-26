@@ -86,6 +86,41 @@ async function abuse(server, { query, tooBig, flood = 3000, origin } = {}) {
   assert.equal(h.players, 0, 'nobody is left behind');
 }
 
+// The tests every server must pass, whatever its game (node:test). In the server's own test file:
+//   standardTests({ room, guest: /^Player \d+$/, flow, hello: async (p) => <the name the server gives this player>, tooBig })
+// room: the name in the pass. flow(url): an old page's whole visit, see flow.js. cmd: how to start the server.
+// A server that is not plain ws gives enter(url, pass) -> { name, saw(type), renew(pass), closed(), leave() } instead of hello.
+function standardTests({ room, guest, flow, hello, enter, query = {}, origin, tooBig, env = {}, cmd }) {
+  const { test, after } = require('node:test');
+  const running = [];
+  const up = async (more) => { const s = await start({ ...env, ...more }, cmd); running.push(s); return s; };
+  after(() => running.forEach((s) => s.stop()));
+  enter ??= async (url, token) => {
+    const p = await player(url, { query: { ...query, pass: token }, origin });
+    return { name: await hello(p), saw: (type) => p.next((m) => m.type === type), renew: (t) => p.say({ type: 'renew', pass: t }), closed: p.closed, leave: () => p.ws.close() };
+  };
+  test('a page that is out today still works: the whole visit of two players', async () => {
+    const s = await up(); await flow(s.url); await sleep(300);
+    assert.equal((await s.health()).players, 0, 'nobody is left behind');
+  });
+  test('a pass gives its name; a forged, tampered, expired or foreign one, or none, is a guest', async () => {
+    const s = await up();
+    assert.equal((await enter(s.url, pass(room, 'zoe'))).name.toLowerCase(), 'zoe');
+    for (const [why, bad] of Object.entries({ ...badPasses(room), none: undefined })) {
+      const p = await enter(s.url, bad); assert.match(p.name, guest, why); p.leave();
+    }
+  });
+  test('time up: timeup, then 4003. A fresh pass of the same player goes on; another player\'s does not', async () => {
+    const s = await up(), soon = () => ({ exp: nowSec() + 3 }), exp = nowSec() + 60;
+    const [out, on, cheat] = await Promise.all(['cy', 'ann', 'bo'].map((u) => enter(s.url, pass(room, u, soon()))));
+    on.renew(pass(room, 'ann', { exp })); cheat.renew(pass(room, 'eve', { exp })); cheat.renew(pass('some-other-room', 'bo', { exp }));
+    await on.saw('renewed'); await out.saw('timeup');
+    assert.equal(await out.closed(), 4003); assert.equal(await cheat.closed(), 4003);
+    await sleep(500); assert.equal((await s.health()).players, 1); on.leave();
+  });
+  if (tooBig) test('nothing a browser sends stops the server', async () => abuse(await up(), { query, origin, tooBig }));
+}
+
 // `node flow.js wss://<app>.fly.dev/` plays a server's flow against the live server: the last step of every deploy.
 async function live(flow) {
   const url = process.argv[2];
@@ -96,4 +131,4 @@ async function live(flow) {
   process.exit(0);
 }
 
-module.exports = { live, SECRET, pass, badPasses, player, start, abuse, sleep, nowSec, assert };
+module.exports = { standardTests, live, SECRET, pass, badPasses, player, start, abuse, sleep, nowSec, assert };
