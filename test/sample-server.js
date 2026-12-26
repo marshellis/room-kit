@@ -7,7 +7,7 @@ const { health, queryOf, send, protect, listen } = require('../kit/server');
 const ROOM = 'sample';   // the room name the game asks mg.getPass() for
 const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(health(wss.clients.size))); });
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
-protect(wss);
+protect(wss, { max: Number(process.env.MAX) || undefined });
 wss.on('connection', (ws, req) => {
   const who = identify(queryOf(req).get('pass'), process.env, undefined, { room: ROOM });
   if (!who) return ws.close(4001, 'pass required');
