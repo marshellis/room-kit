@@ -7,5 +7,6 @@
   { "app": "hand-wizard-server", "repo": "hand-wizard-server", "dir": "." },
   { "app": "rocket-arena-server", "repo": "rocket-arena-server", "dir": "." },
   { "app": "tower-of-anything-server", "repo": "tower-of-anything-server", "dir": "." },
-  { "app": "nexus-server", "repo": "nexus-server", "dir": "." }
+  { "app": "nexus-server", "repo": "nexus-server", "dir": "." },
+  { "app": "above-treeline-server", "repo": "above-treeline-server", "dir": "." }
 ]
